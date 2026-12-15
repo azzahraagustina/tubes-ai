@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tomato Disease Detection - App Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Light Theme */
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #e2e8f0;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            --header-bg: #f1f5f9;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme */
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+            --accent-hover: #34d399;
+            --border: #334155;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --header-bg: #334155;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .navbar {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 1px 3px 0 var(--shadow-color);
+            transition: all 0.3s ease;
+        }
+
+        .navbar a {
+            color: var(--accent-hover);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.5rem;
+            border-radius: 50%;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            border-color: var(--accent);
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h1, h2, h3, h4 {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px var(--shadow-color);
+            transition: box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 15px -3px var(--shadow-color);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        
+        .card-header {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: var(--accent-hover);
+            font-size: 1.25rem;
+            border-bottom: 2px solid rgba(16, 185, 129, 0.1);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Span classes for Bento Grid */
+        .col-span-12 { grid-column: span 12; }
+        .col-span-8 { grid-column: span 8; }
+        .col-span-4 { grid-column: span 4; }
+        .col-span-6 { grid-column: span 6; }
+        .col-span-3 { grid-column: span 3; }
+
+        @media (max-width: 1024px) {
+            .col-span-8, .col-span-4, .col-span-6, .col-span-3 {
+                grid-column: span 12;
+            }
+        }
+
+        /* Upload Section */
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed rgba(16, 185, 129, 0.5);
+            border-radius: 1rem;
+            padding: 4rem 2rem;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.02) 0%, transparent 100%);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, transparent 100%);
+            transform: translateY(-2px);
+        }
+
+        input[type="file"] {
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+            font-size: 1.1rem;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+        }
+        
+        .btn:hover {
+            box-shadow: 0 6px 15px rgba(16, 185, 129, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Results / Metrics */
+        .result-highlight {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            margin: 1rem 0;
+            text-transform: capitalize;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.3);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .metric-badge {
+            display: inline-block;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-hover);
+            padding: 0.35rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            margin-right: 0.5rem;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Probability Bars */
+        .prob-item {
+            margin-bottom: 1.25rem;
+        }
+        .prob-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            color: var(--text-main);
+        }
+        .prob-bar-bg {
+            background: var(--border);
+            height: 10px;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .prob-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent) 0%, #34d399 100%);
+            border-radius: 9999px;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Images Grid */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .img-container {
+            text-align: center;
+            background: var(--header-bg);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            transition: transform 0.3s ease;
+        }
+        
+        .img-container:hover {
+            transform: translateY(-5px);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .img-container h4 {
+            font-size: 0.95rem;
+            color: var(--text-main);
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+        }
+
+        .step-img {
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            border-radius: 0.5rem;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+        }
+
+        /* Tables for Feature Vector */
+        .feature-table-container {
+            max-height: 250px; 
+            overflow-y: auto; 
+            border: 1px solid var(--border); 
+            border-radius: 0.5rem; 
+            background: var(--card-bg);
+        }
+        
+        .feature-table-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .feature-table-container::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        .feature-table-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        .feature-table {
+            width: 100%; 
+            border-collapse: collapse; 
+            text-align: left; 
+            font-size: 0.85rem;
+        }
+        
+        .feature-table th {
+            background: var(--header-bg);
+            position: sticky; 
+            top: 0; 
+            z-index: 10;
+            padding: 0.5rem 1rem; 
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        
+        .feature-table td {
+            padding: 0.4rem 1rem; 
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .feature-table tr:hover td {
+            background: var(--header-bg);
+        }
+
+        /* Model Overall Stats */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-box {
+            position: relative;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            padding: 1.5rem 1.25rem;
+            border-radius: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
+            color: white;
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 25px -5px rgba(16, 185, 129, 0.5);
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: white;
+            line-height: 1.2;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            margin-bottom: 0.2rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        
+        .cm-img {
+            width: 100%;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 25px -5px var(--shadow-color);
+            transition: transform 0.3s ease;
+        }
+        
+        .cm-img:hover {
+            transform: scale(1.02);
+        }
+
+        .explanation-text {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <a href="/">← Kembali ke Beranda</a>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+        <span><strong>Dashboard Deteksi</strong> | Tomato Disease</span>
+        <button class="theme-toggle" id="theme-toggle" title="Toggle Dark Mode">🌙</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="bento-grid">
+        
+        <!-- Upload Section -->
+        <div class="card col-span-12">
+            <h2 class="card-header">Input Citra Daun Tomat</h2>
+            <form action="/app" method="post" enctype="multipart/form-data">
+                <div class="upload-area">
+                    <span style="font-size: 3rem; margin-bottom: 1rem;">📸</span>
+                    <input type="file" name="image" accept="image/*" required>
+                    <button type="submit" class="btn">Mulai Analisis AI</button>
+                </div>
+            </form>
+        </div>
+
+        {% if evaluation %}
+        <!-- Prediction Result -->
+        <div class="card col-span-4">
+            <h2 class="card-header">Hasil Deteksi</h2>
+            <div class="result-highlight">{{ evaluation.prediction }}</div>
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <span class="metric-badge">Akurasi Prediksi: {{ evaluation.confidence }}</span>
+                <span class="metric-badge">Waktu Proses: {{ evaluation.inference_time }}</span>
+            </div>
+            
+            <h3 style="font-size: 1.1rem; color: var(--text-main); margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Distribusi Probabilitas Kelas</h3>
+            {% for label, prob in evaluation.probabilities.items() %}
+            <div class="prob-item">
+                <div class="prob-header">
+                    <span>{{ label }}</span>
+                    <span>{{ "%.2f"|format(prob) }}%</span>
+                </div>
+                <div class="prob-bar-bg">
+                    <div class="prob-bar-fill" style="width: {{ prob }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Preprocessing Pipeline -->
+        <div class="card col-span-8">
+            <h2 class="card-header">Detail Proses: Preprocessing (Sebelum Ekstraksi)</h2>
+            <p class="explanation-text">Gambar di bawah ini menunjukkan tahapan preprocessing citra sebelum ciri warna dan teksturnya diambil. Fokus utama di sini adalah menghilangkan <em>noise</em> dan memisahkan daun dari latar belakangnya.</p>
+            <div class="image-gallery">
+                <div class="img-container">
+                    <h4>1. Original</h4>
+                    <img src="{{ steps.original }}" alt="Original" class="step-img">
+                </div>
+                {% if steps.resized %}
+                <div class="img-container">
+                    <h4>2. Resized (256x256)</h4>
+                    <img src="{{ steps.resized }}" alt="Resized" class="step-img">
+                </div>
+                {% endif %}
+                {% if steps.filtered %}
+                <div class="img-container">
+                    <h4>3. Median Filter</h4>
+                    <img src="{{ steps.filtered }}" alt="Filtered" class="step-img">
+                </div>
+                {% endif %}
+                {% if steps.hsv %}
+                <div class="img-container">
+                    <h4>4. Konversi HSV (Warna)</h4>
+                    <img src="{{ steps.hsv }}" alt="HSV" class="step-img">
+                </div>
+                {% endif %}
+                {% if steps.gray %}
+                <div class="img-container">
+                    <h4>5. Konversi Grayscale (Tekstur)</h4>
+                    <img src="{{ steps.gray }}" alt="Grayscale" class="step-img">
+                </div>
+                {% endif %}
+                {% if steps.segmented_hsv %}
+                <div class="img-container">
+                    <h4>6. Seg. Daun (HSV)</h4>
+                    <img src="{{ steps.segmented_hsv }}" alt="Segmented HSV" class="step-img">
+                </div>
+                {% endif %}
+                {% if steps.segmented_gray %}
+                <div class="img-container">
+                    <h4>7. Seg. Daun (Grayscale)</h4>
+                    <img src="{{ steps.segmented_gray }}" alt="Segmented Grayscale" class="step-img">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Feature Extraction Data -->
+        <div class="card col-span-12">
+            <h2 class="card-header">Detail Proses: Ekstraksi Ciri (Tekstur uLBP & Warna HSV)</h2>
+            <p class="explanation-text">Di tahap ini, komputer mengambil informasi tekstur (uLBP) dan warna (HSV) dari daun yang sudah disegmentasi. Gambar tekstur dan warna diubah menjadi tabel angka matematis (Vektor Fitur) untuk dimasukkan ke model kecerdasan buatan.</p>
+            
+            <div class="bento-grid" style="margin-bottom: 0;">
+                
+                <!-- Visualisasi Tekstur -->
+                <div class="col-span-4 img-container" style="padding: 0;">
+                    <h4 style="margin: 1rem 0 0.5rem 0;">Hasil Visualisasi Tekstur uLBP</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); padding: 0 1rem; margin-top:0;">(Pola bercak/tekstur daun yang diekstrak, sebelum digabung)</p>
+                    {% if steps.ulbp_visual %}
+                    <img src="{{ steps.ulbp_visual }}" alt="Visualisasi uLBP" class="step-img" style="border: none;">
+                    {% else %}
+                    <div style="height: 180px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 0.9rem;">Visualisasi tidak tersedia</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-span-8">
+                    <!-- TEKSTUR TABLE -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <h4 style="color: var(--text-main); margin-top: 0; margin-bottom: 0.5rem;">Vektor Fitur Tekstur (uLBP Histogram)</h4>
+                        <span class="metric-badge">Total Kolom: {{ evaluation.features_info.ulbp_length }}</span>
+                        <div class="feature-table-container">
+                            <table class="feature-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fitur</th>
+                                        <th>Nilai Hist.</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for val in evaluation.features_info.ulbp_full %}
+                                    <tr>
+                                        <td style="color: var(--text-muted); font-family: monospace;">LBP_{{ loop.index0 }}</td>
+                                        <td style="font-weight: 600;">{{ val }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- WARNA TABLE -->
+                    <div>
+                        <h4 style="color: var(--text-main); margin-top: 0; margin-bottom: 0.5rem;">Vektor Fitur Warna (HSV Stats)</h4>
+                        <span class="metric-badge">Total Kolom: {{ evaluation.features_info.hsv_length }}</span>
+                        <div class="feature-table-container">
+                            <table class="feature-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fitur</th>
+                                        <th>Statistik</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set hsv_labels = ['H_Mean', 'S_Mean', 'V_Mean', 'H_Std', 'S_Std', 'V_Std'] %}
+                                    {% for val in evaluation.features_info.hsv_full %}
+                                    <tr>
+                                        <td style="color: var(--text-muted); font-family: monospace;">{{ hsv_labels[loop.index0] }}</td>
+                                        <td style="font-weight: 600;">{{ val }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 2rem; background: var(--header-bg); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <h4 style="margin-top: 0; color: var(--text-main); font-size: 1.2rem;">Bukti Penggabungan (Feature Fusion)</h4>
+                <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.5rem;">Vektor fitur tekstur ({{ evaluation.features_info.ulbp_length }} dimensi) digabungkan dengan vektor fitur warna ({{ evaluation.features_info.hsv_length }} dimensi) menghasilkan satu set data tunggal (array) berisi {{ evaluation.features_info.ulbp_length + evaluation.features_info.hsv_length }} fitur. Deretan angka inilah yang dimasukkan ke algoritma KNN.</p>
+                
+                <div style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 1rem;">
+                    <!-- Texture Array (Blue) -->
+                    {% for val in evaluation.features_info.combined_full[:evaluation.features_info.ulbp_length] %}
+                    <div style="min-width: 60px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 0.5rem; text-align: center; padding: 0.5rem;">
+                        <div style="font-size: 0.7rem; color: #3b82f6; font-weight: bold; margin-bottom: 0.2rem;">L_{{ loop.index0 }}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-main); font-weight: 600;">{{ val }}</div>
+                    </div>
+                    {% endfor %}
+                    
+                    <div style="display: flex; align-items: center; padding: 0 0.5rem; color: var(--text-muted); font-weight: bold;">+</div>
+
+                    <!-- Color Array (Green) -->
+                    {% set hsv_labels = ['H_M', 'S_M', 'V_M', 'H_S', 'S_S', 'V_S'] %}
+                    {% for val in evaluation.features_info.combined_full[evaluation.features_info.ulbp_length:] %}
+                    <div style="min-width: 60px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 0.5rem; text-align: center; padding: 0.5rem;">
+                        <div style="font-size: 0.7rem; color: #10b981; font-weight: bold; margin-bottom: 0.2rem;">{{ hsv_labels[loop.index0] }}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-main); font-weight: 600;">{{ val }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div style="display: flex; gap: 2rem; margin-top: 1rem; font-size: 0.85rem; font-weight: 600;">
+                    <span style="color: #3b82f6;">■ Fitur Tekstur (uLBP)</span>
+                    <span style="color: #10b981;">■ Fitur Warna (HSV)</span>
+                </div>
+                <p style="margin-top: 1.5rem; margin-bottom: 0; font-size: 0.95rem; color: var(--text-main); border-top: 1px solid var(--border); padding-top: 1rem;">
+                    Berdasarkan "DNA" gabungan di atas, KNN memprediksi penyakit <strong>{{ evaluation.prediction }}</strong> dengan confidence <strong>{{ evaluation.confidence }}</strong>.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if model_info %}
+        <!-- Model Specifications -->
+        <div class="card col-span-6">
+            <h2 class="card-header">Spesifikasi Model Global</h2>
+            <div class="stat-grid" style="margin-bottom: 1.5rem;">
+                <div class="stat-box">
+                    <div class="stat-value">{{ model_info.accuracy }}</div>
+                    <div class="stat-label">Akurasi</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">{{ model_info.f1_score }}</div>
+                    <div class="stat-label">F1-Score</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">{{ model_info.precision }}</div>
+                    <div class="stat-label">Precision</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">{{ model_info.recall }}</div>
+                    <div class="stat-label">Recall</div>
+                </div>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                <div style="display: flex; align-items: center; padding: 0.75rem 1rem; background: var(--header-bg); border: 1px solid var(--border); border-radius: 0.5rem; transition: transform 0.2s; cursor: default;" onmouseover="this.style.transform='translateX(5px)'" onmouseout="this.style.transform='translateX(0)'">
+                    <span style="font-size: 1.4rem; margin-right: 1rem; width: 30px; text-align: center;">⚙️</span>
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Algoritma & Parameter</div>
+                        <div style="font-size: 0.95rem; color: var(--text-main); font-weight: 600;">{{ model_info.algorithm }} (K={{ model_info.k_value }}, {{ model_info.distance_metric }})</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; padding: 0.75rem 1rem; background: var(--header-bg); border: 1px solid var(--border); border-radius: 0.5rem; transition: transform 0.2s; cursor: default;" onmouseover="this.style.transform='translateX(5px)'" onmouseout="this.style.transform='translateX(0)'">
+                    <span style="font-size: 1.4rem; margin-right: 1rem; width: 30px; text-align: center;">🧬</span>
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Fitur Ekstraksi (Vektor)</div>
+                        <div style="font-size: 0.95rem; color: var(--text-main); font-weight: 600;">{{ model_info.features }}</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; padding: 0.75rem 1rem; background: var(--header-bg); border: 1px solid var(--border); border-radius: 0.5rem; transition: transform 0.2s; cursor: default;" onmouseover="this.style.transform='translateX(5px)'" onmouseout="this.style.transform='translateX(0)'">
+                    <span style="font-size: 1.4rem; margin-right: 1rem; width: 30px; text-align: center;">📚</span>
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Kapasitas Data Latih</div>
+                        <div style="font-size: 0.95rem; color: var(--text-main); font-weight: 600;">{{ model_info.total_data }} citra daun referensi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Confusion Matrix -->
+        <div class="card col-span-6">
+            <h2 class="card-header">Evaluasi Confusion Matrix (K={{ model_info.k_value }})</h2>
+            <img src="{{ url_for('static', filename='confusion_matrix.png') }}" alt="Confusion Matrix" class="cm-img">
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+    // Dark mode toggle logic
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    
+    // Check local storage for theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        themeToggleBtn.innerHTML = savedTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+        let currentTheme = document.documentElement.getAttribute('data-theme');
+        let newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        
+        themeToggleBtn.innerHTML = newTheme === 'dark' ? '☀️' : '🌙';
+    });
+</script>
+</body>
+</html>

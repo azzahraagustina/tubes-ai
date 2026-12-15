@@ -1,0 +1,3 @@
+@echo off
+echo Starting Tomato Disease Detection App...
+python app.py

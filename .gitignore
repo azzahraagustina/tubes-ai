@@ -1,0 +1,25 @@
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+venv/
+env/
+.env
+.venv/
+
+# Uploaded and Generated Images
+static/uploads/*
+static/steps/*
+!static/uploads/.gitkeep
+!static/steps/.gitkeep
+
+# Evaluasi Bab 4 (Sesuai Permintaan)
+evaluasi_bab4/
+gen_examples.py
+auto_commit.py
+
+# System Files
+.DS_Store
+Thumbs.db
