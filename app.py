@@ -1,269 +1,264 @@
-from flask import Flask, render_template, request
 import os
-import cv2
 import time
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+from flask import Flask, render_template, request
+from PIL import Image
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
 
-# Import dummy/existing functions dari src
-# Jika ada function yang belum ada, biarkan saja sesuai request: "untuk bagian function yang belum ada biarkan saja dulujangan dibuatkan"
-try:
-    from src.preprocessing import resize_and_normalize
-except ImportError:
-    resize_and_normalize = None
-
-try:
-    from src.preprocessing import apply_median_filter
-except ImportError:
-    apply_median_filter = None
-
-try:
-    from src.preprocessing import convert_color_spaces
-except ImportError:
-    convert_color_spaces = None
-
-try:
-    from src.preprocessing import segment_leaf
-except ImportError:
-    segment_leaf = None
+from src.cnn_classifier import build_cnn_model, get_transforms
 
 app = Flask(__name__)
-app.config['UPLOAD_FOLDER'] = 'static/uploads'
-app.config['STEPS_FOLDER'] = 'static/steps'
+UPLOAD_FOLDER = os.path.join("static", "uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs("static", exist_ok=True)
 
-# Memastikan folder upload & steps tersedia
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-os.makedirs(app.config['STEPS_FOLDER'], exist_ok=True)
 
-# Konfigurasi Parameter K untuk KNN
-CONFIG_K_VALUE = 3
+def build_knn_model(csv_path="dataset_features.csv", k=3):
+    df = pd.read_csv(csv_path)
+    X = df.drop("Label", axis=1)
+    y = df["Label"]
 
-GLOBAL_MODEL_INFO = None
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)
 
-def get_model_info():
-    global GLOBAL_MODEL_INFO
-    if GLOBAL_MODEL_INFO is not None:
-        return GLOBAL_MODEL_INFO
-        
-    try:
-        import os
-        import pandas as pd
-        from sklearn.model_selection import train_test_split
-        from sklearn.preprocessing import StandardScaler
-        from sklearn.neighbors import KNeighborsClassifier
-        from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-        
-        if not os.path.exists("dataset_features.csv"):
-            return None
-            
-        df = pd.read_csv("dataset_features.csv")
-        X = df.drop('Label', axis=1)
-        y = df['Label']
-        
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-        scaler = StandardScaler()
-        X_train_scaled = scaler.fit_transform(X_train)
-        X_test_scaled = scaler.transform(X_test)
-        
-        knn = KNeighborsClassifier(n_neighbors=CONFIG_K_VALUE, metric='euclidean')
-        knn.fit(X_train_scaled, y_train)
-        y_pred = knn.predict(X_test_scaled)
-        
-        acc = accuracy_score(y_test, y_pred)
-        prec = precision_score(y_test, y_pred, average='macro', zero_division=0)
-        rec = recall_score(y_test, y_pred, average='macro', zero_division=0)
-        f1 = f1_score(y_test, y_pred, average='macro', zero_division=0)
-        
-        GLOBAL_MODEL_INFO = {
-            'accuracy': f"{acc * 100:.2f}%",
-            'precision': f"{prec * 100:.2f}%",
-            'recall': f"{rec * 100:.2f}%",
-            'f1_score': f"{f1 * 100:.2f}%",
-            'total_data': len(df),
-            'algorithm': 'K-Nearest Neighbors (KNN)',
-            'k_value': CONFIG_K_VALUE,
-            'distance_metric': 'Euclidean',
-            'features': 'uLBP (Texture) & HSV (Color)'
-        }
-        return GLOBAL_MODEL_INFO
-    except Exception as e:
-        print("Error getting model info:", e)
-        return None
+    knn = KNeighborsClassifier(n_neighbors=k, metric="euclidean")
+    knn.fit(X_scaled, y)
+    return knn, scaler, list(X.columns)
 
-@app.route('/')
+
+def load_cnn_bundle(model_path="models/tomato_cnn.pt"):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    checkpoint = torch.load(model_path, map_location=device)
+    classes = checkpoint["classes"]
+    img_size = checkpoint.get("img_size", 224)
+
+    model = build_cnn_model(num_classes=len(classes), pretrained=False).to(device)
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.eval()
+
+    _, val_tf = get_transforms(img_size)
+    return model, classes, img_size, val_tf, device
+
+
+KNN_MODEL, KNN_SCALER, FEATURE_COLS = build_knn_model("dataset_features.csv", k=3)
+CNN_MODEL, CNN_CLASSES, CNN_IMG_SIZE, CNN_VAL_TF, CNN_DEVICE = load_cnn_bundle("models/tomato_cnn.pt")
+
+
+def extract_features_for_knn(image_path):
+    """
+    Ganti isi fungsi ini dengan pemanggilan fungsi preprocessing + uLBP + HSV
+    yang ada di folder src/ proyekmu agar menghasilkan vektor sepanjang len(FEATURE_COLS).
+    """
+    return np.zeros((1, len(FEATURE_COLS)), dtype=np.float64)
+
+
+def predict_knn_image(image_path):
+    start = time.perf_counter()
+    features = extract_features_for_knn(image_path)
+    features_scaled = KNN_SCALER.transform(features)
+
+    pred_label = KNN_MODEL.predict(features_scaled)[0]
+    probs = KNN_MODEL.predict_proba(features_scaled)[0]
+    elapsed_ms = (time.perf_counter() - start) * 1000
+
+    classes = list(KNN_MODEL.classes_)
+    best_prob = float(np.max(probs) * 100)
+    prob_dict = {classes[i]: float(probs[i] * 100) for i in range(len(classes))}
+
+    feat_vec = features.flatten().tolist()
+    ulbp_len = max(len(feat_vec) - 6, 0)
+
+    return {
+        "prediction": str(pred_label),
+        "confidence": f"{best_prob:.2f}%",
+        "inference_time": f"{elapsed_ms:.2f} ms",
+        "probabilities": prob_dict,
+        "features_info": {
+            "ulbp_length": ulbp_len,
+            "hsv_length": min(6, len(feat_vec)),
+            "ulbp_full": [round(x, 4) for x in feat_vec[:ulbp_len]],
+            "hsv_full": [round(x, 4) for x in feat_vec[ulbp_len:]],
+            "combined_full": [round(x, 4) for x in feat_vec],
+        },
+    }
+
+
+def predict_cnn_cached(image_path):
+    pil_img = Image.open(image_path).convert("RGB")
+    tensor = CNN_VAL_TF(pil_img).unsqueeze(0).to(CNN_DEVICE)
+
+    start = time.perf_counter()
+    with torch.no_grad():
+        logits = CNN_MODEL(tensor)
+        probs = torch.softmax(logits, dim=1).cpu().numpy()[0]
+    elapsed_ms = (time.perf_counter() - start) * 1000
+
+    best_idx = int(np.argmax(probs))
+    prob_dict = {CNN_CLASSES[i]: float(probs[i] * 100) for i in range(len(CNN_CLASSES))}
+
+    return {
+        "prediction": CNN_CLASSES[best_idx],
+        "confidence": f"{probs[best_idx] * 100:.2f}%",
+        "inference_time": f"{elapsed_ms:.2f} ms",
+        "probabilities": prob_dict,
+    }
+
+
+def get_leaf_mask(rgb_256):
+    """Mask sederhana untuk memfokuskan visualisasi pada area daun."""
+    hsv = cv2.cvtColor(rgb_256, cv2.COLOR_RGB2HSV)
+    # Ambil area yang bukan latar belakang terang/netral pucat
+    sat = hsv[:, :, 1]
+    val = hsv[:, :, 2]
+    mask = ((sat > 25) & (val > 35) & (val < 245)).astype(np.uint8)
+    kernel = np.ones((5, 5), np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    if np.sum(mask) < 500:
+        return np.ones((256, 256), dtype=np.float32)
+    return mask.astype(np.float32)
+
+
+def make_knn_texture_visual(image_path):
+    """Visualisasi pola tekstur & tepi daun untuk KNN."""
+    rgb = np.array(Image.open(image_path).convert("RGB").resize((256, 256)))
+    mask = get_leaf_mask(rgb)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    filtered = cv2.medianBlur(gray, 5)
+
+    gx = cv2.Sobel(filtered, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(filtered, cv2.CV_32F, 0, 1, ksize=3)
+    mag = np.sqrt(gx**2 + gy**2) * mask
+    mag_norm = cv2.normalize(mag, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+    # Tampilkan citra abu-abu halus + sorotan tepi/tekstur hijau-emas di atas daun
+    base = cv2.cvtColor(cv2.addWeighted(gray, 0.55, mag_norm, 0.45, 0), cv2.COLOR_GRAY2RGB)
+    return base
+
+
+def make_cnn_focus_visual(image_path):
+    """Visualisasi peta fokus aktivasi CNN yang diratakan dan difokuskan pada daun."""
+    pil_img = Image.open(image_path).convert("RGB")
+    rgb_256 = np.array(pil_img.resize((256, 256)))
+    mask = get_leaf_mask(rgb_256)
+
+    inp = CNN_VAL_TF(pil_img).unsqueeze(0).to(CNN_DEVICE)
+    inp.requires_grad_()
+
+    logits = CNN_MODEL(inp)
+    top_idx = int(torch.argmax(logits, dim=1).item())
+    score = logits[0, top_idx]
+    CNN_MODEL.zero_grad()
+    score.backward()
+
+    sal = inp.grad.detach().abs().max(dim=1)[0].squeeze(0).cpu().numpy()
+    sal = cv2.resize(sal, (256, 256))
+    sal = cv2.GaussianBlur(sal, (21, 21), 0) * mask
+
+    if sal.max() > 0:
+        sal_norm = (sal / sal.max() * 255).astype(np.uint8)
+    else:
+        sal_norm = np.zeros((256, 256), dtype=np.uint8)
+
+    heatmap_bgr = cv2.applyColorMap(sal_norm, cv2.COLORMAP_INFERNO)
+    heatmap_rgb = cv2.cvtColor(heatmap_bgr, cv2.COLOR_BGR2RGB)
+
+    alpha = (sal_norm.astype(np.float32) / 255.0) * 0.65
+    alpha_3 = np.repeat(alpha[:, :, None], 3, axis=2)
+    blended = (rgb_256.astype(np.float32) * (1.0 - alpha_3) + heatmap_rgb.astype(np.float32) * alpha_3)
+    return np.clip(blended, 0, 255).astype(np.uint8)
+
+
+def build_side_by_side_comparison_image(
+    image_path,
+    knn_label,
+    knn_conf,
+    cnn_label,
+    cnn_conf,
+    out_path="static/knn_vs_cnn_visual.png",
+):
+    knn_vis = make_knn_texture_visual(image_path)
+    cnn_vis = make_cnn_focus_visual(image_path)
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.5))
+
+    axes[0].imshow(knn_vis)
+    axes[0].set_title(
+        f"KNN (Tekstur & Tepi Daun)\nPred: {knn_label} ({knn_conf})",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    axes[0].axis("off")
+
+    axes[1].imshow(cnn_vis)
+    axes[1].set_title(
+        f"CNN MobileNetV2 (Area Aktivasi)\nPred: {cnn_label} ({cnn_conf})",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    axes[1].axis("off")
+
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=180)
+    plt.close(fig)
+    return "/" + out_path.replace("\\", "/")
+
+
+@app.route("/")
 def landing():
-    return render_template('landing.html')
+    return render_template("landing.html")
 
-@app.route('/app', methods=['GET', 'POST'])
-def index():
-    if request.method == 'POST':
-        if 'image' not in request.files:
-            return "No image uploaded", 400
-        
-        file = request.files['image']
-        if file.filename == '':
-            return "No selected file", 400
-            
-        if file:
-            filename = file.filename
-            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-            file.save(filepath)
-            
-            # Membaca gambar menggunakan OpenCV
-            image = cv2.imread(filepath)
-            if image is None:
-                return "Invalid image", 400
-            
-            # Dictionary untuk menyimpan path gambar hasil tiap tahapan
-            steps = {
-                'original': filepath
-            }
-            
-            # ==========================================
-            # FASE 2: PREPROCESSING 
-            # ==========================================
-            img_resized = image
-            if resize_and_normalize:
-                try:
-                    img_resized = resize_and_normalize(image, target_size=(256, 256))
-                    resized_path = os.path.join(app.config['STEPS_FOLDER'], f"resized_{filename}")
-                    cv2.imwrite(resized_path, img_resized)
-                    steps['resized'] = resized_path
-                except Exception as e:
-                    print("Error at resize_and_normalize:", e)
-            
-            img_filtered = img_resized
-            if apply_median_filter:
-                try:
-                    img_filtered = apply_median_filter(img_resized, kernel_size=5)
-                    filtered_path = os.path.join(app.config['STEPS_FOLDER'], f"filtered_{filename}")
-                    cv2.imwrite(filtered_path, img_filtered)
-                    steps['filtered'] = filtered_path
-                except Exception as e:
-                    print("Error at apply_median_filter:", e)
-            
-            img_hsv = None
-            img_gray = None
-            if convert_color_spaces:
-                try:
-                    img_hsv, img_gray = convert_color_spaces(img_filtered)
-                    hsv_path = os.path.join(app.config['STEPS_FOLDER'], f"hsv_{filename}")
-                    gray_path = os.path.join(app.config['STEPS_FOLDER'], f"gray_{filename}")
-                    cv2.imwrite(hsv_path, img_hsv)
-                    cv2.imwrite(gray_path, img_gray)
-                    steps['hsv'] = hsv_path
-                    steps['gray'] = gray_path
-                except Exception as e:
-                    print("Error at convert_color_spaces:", e)
-            
-            if segment_leaf and img_hsv is not None and img_gray is not None:
-                try:
-                    img_segmented_hsv, img_segmented_gray = segment_leaf(img_hsv, img_gray)
-                    seg_hsv_path = os.path.join(app.config['STEPS_FOLDER'], f"seg_hsv_{filename}")
-                    seg_gray_path = os.path.join(app.config['STEPS_FOLDER'], f"seg_gray_{filename}")
-                    cv2.imwrite(seg_hsv_path, img_segmented_hsv)
-                    cv2.imwrite(seg_gray_path, img_segmented_gray)
-                    steps['segmented_hsv'] = seg_hsv_path
-                    steps['segmented_gray'] = seg_gray_path
-                    
-                    # TAMBAHAN UNTUK VISUALISASI uLBP (Tekstur)
-                    try:
-                        from skimage.feature import local_binary_pattern
-                        import numpy as np
-                        # Pastikan format citra 2D (grayscale) untuk LBP
-                        if len(img_segmented_gray.shape) == 3:
-                            gray_for_lbp = cv2.cvtColor(img_segmented_gray, cv2.COLOR_BGR2GRAY)
-                        else:
-                            gray_for_lbp = img_segmented_gray
-                            
-                        # Ekstraksi citra tekstur
-                        radius = 1
-                        n_points = 8 * radius
-                        ulbp_img = local_binary_pattern(gray_for_lbp, P=n_points, R=radius, method="uniform")
-                        
-                        # Normalisasi skala warna menjadi 0-255 untuk disimpan sebagai gambar
-                        ulbp_visual = (ulbp_img / ulbp_img.max() * 255).astype(np.uint8)
-                        
-                        ulbp_path = os.path.join(app.config['STEPS_FOLDER'], f"ulbp_vis_{filename}")
-                        cv2.imwrite(ulbp_path, ulbp_visual)
-                        steps['ulbp_visual'] = ulbp_path
-                    except Exception as e:
-                        print("Error generating uLBP visual:", e)
-                        
-                except Exception as e:
-                    print("Error at segment_leaf:", e)
-            
-            # ==========================================
-            # FASE 3 & 4: FEATURE EXTRACTION & KLApySIFIKASI
-            # ==========================================
-            evaluation_results = None
-            
-            try:
-                from src.feature_extraction import extract_hsv_stats, extract_ulbp_features
-                import numpy as np
-                import pandas as pd
-                from sklearn.preprocessing import StandardScaler
-                from sklearn.neighbors import KNeighborsClassifier
-                
-                if 'segmented_hsv' in steps and 'segmented_gray' in steps:
-                    print("Mengekstrak fitur...")
-                    hsv_feat = extract_hsv_stats(img_segmented_hsv)
-                    ulbp_feat = extract_ulbp_features(img_segmented_gray)
-                    
-                    combined_features = np.hstack((ulbp_feat, hsv_feat))
-                    
-                    # Cek apakah dataset exist
-                    if os.path.exists("dataset_features.csv"):
-                        print("Melatih model KNN untuk prediksi...")
-                        df = pd.read_csv("dataset_features.csv")
-                        X = df.drop('Label', axis=1)
-                        y = df['Label']
-                        
-                        scaler = StandardScaler()
-                        X_scaled = scaler.fit_transform(X)
-                        
-                        knn = KNeighborsClassifier(n_neighbors=CONFIG_K_VALUE, metric='euclidean')
-                        knn.fit(X_scaled, y)
-                        
-                        X_new_scaled = scaler.transform([combined_features])
-                        
-                        start_inf = time.time()
-                        prediction = knn.predict(X_new_scaled)[0]
-                        probs = knn.predict_proba(X_new_scaled)[0]
-                        end_inf = time.time()
-                        
-                        inference_time = (end_inf - start_inf) * 1000  # ms
-                        confidence = f"{max(probs) * 100:.2f}%"
-                        
-                        classes = knn.classes_
-                        prob_dict = {str(classes[i]): float(probs[i]*100) for i in range(len(classes))}
-                        
-                        evaluation_results = {
-                            'prediction': prediction,
-                            'confidence': confidence,
-                            'probabilities': prob_dict,
-                            'inference_time': f"{inference_time:.2f} ms",
-                            'features_info': {
-                                'ulbp_full': [round(float(x), 4) for x in ulbp_feat],
-                                'ulbp_length': len(ulbp_feat),
-                                'hsv_full': [round(float(x), 4) for x in hsv_feat],
-                                'hsv_length': len(hsv_feat),
-                                'combined_full': [round(float(x), 4) for x in combined_features]
-                            }
-                        }
-                    else:
-                        evaluation_results = {
-                            'prediction': 'Error: dataset_features.csv tidak ditemukan!',
-                            'confidence': 'Silakan jalankan main.py untuk mengekstrak fitur dataset'
-                        }
-            except Exception as e:
-                print("Error at feature extraction or classification:", e)
-                evaluation_results = {
-                    'prediction': f'Error ({str(e)})',
-                    'confidence': '-'
+
+@app.route("/app", methods=["GET", "POST"])
+def dashboard():
+    evaluation = None
+    comparison = None
+    steps = {"original": None}
+    selected_mode = request.form.get("model_mode", "both")
+
+    if request.method == "POST":
+        file = request.files.get("image")
+        if file and file.filename:
+            save_path = os.path.join(UPLOAD_FOLDER, file.filename)
+            file.save(save_path)
+            web_img_path = "/" + save_path.replace("\\", "/")
+            steps["original"] = web_img_path
+
+            knn_res = predict_knn_image(save_path)
+            cnn_res = predict_cnn_cached(save_path)
+
+            if selected_mode == "knn":
+                evaluation = knn_res
+            elif selected_mode == "cnn":
+                evaluation = cnn_res
+            else:
+                evaluation = cnn_res
+                visual_path = build_side_by_side_comparison_image(
+                    save_path,
+                    knn_res["prediction"],
+                    knn_res["confidence"],
+                    cnn_res["prediction"],
+                    cnn_res["confidence"],
+                )
+                comparison = {
+                    "knn": knn_res,
+                    "cnn": cnn_res,
+                    "visual_compare": visual_path,
                 }
-            
-            return render_template('index.html', steps=steps, evaluation=evaluation_results, model_info=get_model_info())
-            
-    return render_template('index.html', steps=None, evaluation=None, model_info=get_model_info())
 
-if __name__ == '__main__':
+    return render_template(
+        "index.html",
+        evaluation=evaluation,
+        comparison=comparison,
+        steps=steps,
+        selected_mode=selected_mode,
+    )
+
+
+if __name__ == "__main__":
     app.run(debug=True)

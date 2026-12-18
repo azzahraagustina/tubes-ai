@@ -108,7 +108,7 @@
         .hero p {
             font-size: 1.25rem;
             color: var(--text-muted);
-            max-width: 700px;
+            max-width: 720px;
             margin: 0 auto 3rem auto;
             position: relative;
             z-index: 1;
@@ -303,7 +303,7 @@
             font-weight: 600;
         }
 
-        /* KNN SECTION */
+        /* KNN & CNN SECTION */
         .knn-card {
             background: var(--card-bg);
             border-radius: 1.5rem;
@@ -357,6 +357,41 @@
             font-weight: bold;
         }
 
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .compare-grid { grid-template-columns: 1fr; }
+        }
+
+        .compare-box {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 25px -10px var(--shadow-color);
+        }
+
+        .compare-box h3 {
+            margin-top: 0;
+            color: var(--accent-hover);
+            font-size: 1.5rem;
+        }
+
+        .compare-box ul {
+            padding-left: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 0;
+        }
+
+        .compare-box li {
+            margin-bottom: 0.5rem;
+        }
+
         /* HIGHLIGHT BOX */
         .highlight-card {
             background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
@@ -407,7 +442,7 @@
     <div class="hero">
         <div class="hero-content">
             <h1>Sistem Deteksi <br><span>Penyakit Daun Tomat</span></h1>
-            <p>Mendiagnosis kondisi daun secara instan menggunakan visi komputer. Pelajari bagaimana sistem kami memproses gambar dari tahap awal hingga prediksi akhir secara transparan.</p>
+            <p>Mendiagnosis kondisi daun secara instan menggunakan visi komputer. Bandingkan pendekatan klasik <strong>KNN (uLBP + HSV)</strong> dengan <strong>CNN (MobileNetV2)</strong> secara transparan di halaman dashboard.</p>
             <a href="/app" class="btn-primary">Coba Aplikasi Deteksi</a>
         </div>
     </div>
@@ -419,7 +454,7 @@
 
     <div class="prep-container">
         <div class="prep-text">
-            <p><strong>Preprocessing</strong> adalah tahap krusial untuk mempersiapkan gambar sebelum dianalisis. Komputer sangat sensitif terhadap gangguan visual (seperti resolusi yang berbeda, bintik debu lensa, atau rumput di latar belakang). Melalui 4 tahapan berurutan di bawah ini, kami menstandarkan dan membersihkan gambar agar AI (KNN) tidak salah fokus.</p>
+            <p><strong>Preprocessing</strong> adalah tahap krusial untuk mempersiapkan gambar sebelum dianalisis. Komputer sangat sensitif terhadap gangguan visual (seperti resolusi yang berbeda, bintik debu lensa, atau rumput di latar belakang). Melalui 4 tahapan berurutan di bawah ini, kami menstandarkan dan membersihkan gambar agar model tidak salah fokus.</p>
         </div>
         
         <div class="prep-gallery">
@@ -444,7 +479,7 @@
             <div class="prep-step">
                 <img src="/static/examples/5_segmented_bgr.jpg" alt="Segmented">
                 <h4>4. Segmentasi</h4>
-                <p><strong>Mengapa?</strong> Membuang background (seperti tanah/pot) menggunakan <i>Thresholding HSV</i> agar AI tidak keliru membaca warna tanah sebagai penyakit layu.</p>
+                <p><strong>Mengapa?</strong> Membuang background (seperti tanah/pot) menggunakan <i>Thresholding HSV</i> agar model tidak keliru membaca warna tanah sebagai penyakit layu.</p>
             </div>
         </div>
     </div>
@@ -453,7 +488,7 @@
     <!-- TAHAP 2: EKSTRAKSI FITUR -->
     <div class="section-header">
         <h2>Tahap 2: Ekstraksi Fitur</h2>
-        <p style="text-align: center; color: var(--text-muted); max-width: 700px; margin: 0 auto;">Setelah gambar daun bersih dan terisolasi, komputer melakukan <strong>Ekstraksi Fitur</strong>. Pada tahap ini, sistem menarik ciri-ciri spesifik (Tekstur dan Warna) dari daun tersebut untuk dianalisis kelainannya.</p>
+        <p style="text-align: center; color: var(--text-muted); max-width: 700px; margin: 0 auto;">Untuk model <strong>KNN</strong>, sistem mengekstrak ciri-ciri spesifik (Tekstur dan Warna) dari daun secara eksplisit, sedangkan pada <strong>CNN</strong> representasi fitur spasial dipelajari langsung oleh lapisan konvolusi.</p>
     </div>
 
     <div class="feature-block">
@@ -461,7 +496,7 @@
             <h3>A. Ekstraksi Tekstur (uLBP)</h3>
             <p>Penyakit tanaman sering kali memunculkan bercak, kerutan, atau lubang fisik pada permukaan daun. Untuk mendeteksi kelainan bentuk fisik ini, kami mengekstrak tekstur daun menggunakan algoritma <strong>Uniform Local Binary Pattern (uLBP)</strong>.</p>
             <p><strong>Bagaimana cara kerjanya?</strong> Algoritma ini memeriksa setiap titik (piksel) pada daun hitam-putih dan membandingkannya dengan 8 piksel di sekelilingnya. Dari perbandingan itu, uLBP mampu mengenali apakah area tersebut merupakan <em>permukaan datar</em>, <em>garis tepi (edge)</em>, atau <em>sudut bercak penyakit</em>.</p>
-            <p><strong>Mengapa uLBP?</strong> Varian "Uniform" dengan konfigurasi 8-tetangga ini mereduksi kemungkinan bentuk tekstur menjadi hanya <strong>10 pola seragam (bins)</strong>. Hal ini membuat komputasi AI menjadi sangat cepat, kebal terhadap rotasi daun (walau daun difoto terbalik), dan sangat tahan terhadap perubahan pencahayaan.</p>
+            <p><strong>Mengapa uLBP?</strong> Varian "Uniform" dengan konfigurasi 8-tetangga ini mereduksi kemungkinan bentuk tekstur menjadi pola seragam yang ringkas. Hal ini membuat komputasi AI menjadi sangat cepat, kebal terhadap rotasi daun (walau daun difoto terbalik), dan sangat tahan terhadap perubahan pencahayaan.</p>
         </div>
         <div class="feature-visual">
             <div class="img-showcase">
@@ -475,7 +510,7 @@
         <div class="feature-text">
             <h3>B. Ekstraksi Warna (HSV)</h3>
             <p>Selain tekstur, perubahan warna (menguning, bercak coklat/hitam) adalah indikator utama tanaman yang terinfeksi. Kami mengekstrak statistik warna (Rata-rata dan Standar Deviasi) dari daun tersebut dengan mengubah ruang warna standar kamera (RGB) menjadi ruang warna <strong>HSV (Hue, Saturation, Value)</strong>.</p>
-            <p><strong>Mengapa harus HSV?</strong> Format RGB sangat sensitif terhadap pantulan cahaya matahari. Dalam HSV, warna murni (Hue) dipisahkan secara tegas dari unsur pencahayaan (Value). Sehingga, AI kita tidak akan keliru mendiagnosis "daun hijau yang kebetulan difoto di tempat gelap" sebagai "daun berwarna hitam karena penyakit".</p>
+            <p><strong>Mengapa harus HSV?</strong> Format RGB sangat sensitif terhadap pantulan cahaya matahari. Dalam HSV, warna murni (Hue) dipisahkan secara tegas dari unsur pencahayaan (Value). Sehingga, model kita tidak akan keliru mendiagnosis "daun hijau yang kebetulan difoto di tempat gelap" sebagai "daun berwarna hitam karena penyakit".</p>
         </div>
         <div class="feature-visual">
             <div class="img-showcase">
@@ -485,26 +520,45 @@
         </div>
     </div>
 
-    <!-- TAHAP 3: KNN CLASSIFICATION -->
+    <!-- TAHAP 3: KLASIFIKASI KNN & CNN -->
     <div class="section-header">
-        <h2>Tahap 3: Klasifikasi KNN</h2>
-        <p style="text-align: center; color: var(--text-muted); max-width: 700px; margin: 0 auto;">Bagaimana komputer mengambil keputusan? Setelah mendapat vektor fitur, saatnya melakukan pencocokan menggunakan K-Nearest Neighbors.</p>
+        <h2>Tahap 3: Klasifikasi KNN vs CNN</h2>
+        <p style="text-align: center; color: var(--text-muted); max-width: 700px; margin: 0 auto;">Bandingkan cara kerja klasifikasi berbasis jarak fitur (KNN) dengan pembelajaran mendalam berbasis citra (CNN - MobileNetV2).</p>
     </div>
     
     <div class="knn-card">
         <div class="knn-content">
-            <h3>Jarak Euclidean & Tetangga Terdekat</h3>
-            <p><strong>Feature Fusion:</strong> 59 nilai fitur tekstur digabung dengan 6 nilai fitur warna, menghasilkan total array 65 dimensi. Array ini adalah "DNA" unik bagi sehelai daun tomat.</p>
-            <p><strong>K-Nearest Neighbors (KNN):</strong> Algoritma kami akan memplot DNA daun yang baru Anda unggah ke dalam grafik berdimensi tinggi, lalu menghitung <em>Euclidean Distance</em> (jarak fisik) antara daun baru tersebut dengan ratusan daun di dataset latih kami.</p>
-            <p>Sistem akan melihat mayoritas kelas (misal: 3 tetangga terdekat, K=3). Jika 2 dari 3 daun terdekat tersebut adalah penyakit <em>Late Blight</em>, maka daun Anda akan divonis mengalami <em>Late Blight</em> secara akurat!</p>
+            <h3>Jarak Euclidean (KNN) &amp; Representasi Hirarkis (CNN)</h3>
+            <p><strong>K-Nearest Neighbors (KNN):</strong> Menggabungkan vektor fitur tekstur (uLBP) dan statistik warna (HSV) yang telah dinormalisasi, lalu menghitung jarak kedekatan tetangga terdekat (misalnya <em>K=3</em>) menggunakan <em>Euclidean Distance</em>.</p>
+            <p><strong>Convolutional Neural Network (CNN - MobileNetV2):</strong> Memproses citra daun secara langsung melalui lapisan konvolusi dan <em>pooling</em> untuk mengenali pola visual kompleks dari tepi, bercak, hingga struktur penyakit daun.</p>
+            <p>Di halaman <strong>/app</strong>, kamu bisa menjalankan <strong>KNN</strong> saja, <strong>CNN</strong> saja, atau memilih <strong>Bandingkan KNN vs CNN</strong> untuk melihat hasil prediksi, skor <em>confidence</em>, dan waktu inferensinya secara berdampingan.</p>
         </div>
         <div class="knn-graphic">
-            <h4>K = 3</h4>
-            <p>3 Tetangga Terdekat</p>
+            <h4>KNN vs CNN</h4>
+            <p>K=3 vs MobileNetV2</p>
             <br>
-            <span style="font-size: 3rem;">🔍 📊</span>
+            <span style="font-size: 3rem;">🔍 🧠</span>
             <br><br>
-            <p style="font-size: 0.9rem; color: var(--text-muted);">Mencari kemiripan vektor tertinggi dengan akurasi hingga 92.5%</p>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Evaluasi akurasi &amp; waktu inferensi secara langsung</p>
+        </div>
+    </div>
+
+    <div class="compare-grid">
+        <div class="compare-box">
+            <h3>Pendekatan KNN (uLBP + HSV)</h3>
+            <ul>
+                <li>Mengandalkan <em>feature engineering</em> manual (tekstur uLBP &amp; warna HSV).</li>
+                <li>Mudah ditelusuri vektor fiturnya untuk analisis transparan.</li>
+                <li>Cocok untuk eksperimen pengolahan citra klasik &amp; komputasi ringan.</li>
+            </ul>
+        </div>
+        <div class="compare-box">
+            <h3>Pendekatan CNN (MobileNetV2)</h3>
+            <ul>
+                <li>Mengekstrak fitur spasial secara otomatis langsung dari gambar.</li>
+                <li>Memanfaatkan <em>transfer learning</em> agar adaptif pada pola visual daun.</li>
+                <li>Dapat dibandingkan langsung prediksi &amp; kecepatannya dengan KNN.</li>
+            </ul>
         </div>
     </div>
 

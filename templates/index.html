@@ -165,6 +165,32 @@
             color: var(--text-main);
             font-size: 1.1rem;
         }
+
+        .mode-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .mode-option {
+            cursor: pointer;
+            background: var(--header-bg);
+            padding: 0.55rem 1.1rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.2s ease;
+        }
+
+        .mode-option:hover {
+            border-color: var(--accent);
+        }
         
         .btn {
             background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
@@ -406,6 +432,22 @@
                 <div class="upload-area">
                     <span style="font-size: 3rem; margin-bottom: 1rem;">📸</span>
                     <input type="file" name="image" accept="image/*" required>
+
+                    <div class="mode-group">
+                        <label class="mode-option">
+                            <input type="radio" name="model_mode" value="knn" {% if selected_mode == 'knn' %}checked{% endif %}>
+                            KNN (uLBP + HSV)
+                        </label>
+                        <label class="mode-option">
+                            <input type="radio" name="model_mode" value="cnn" {% if selected_mode == 'cnn' %}checked{% endif %}>
+                            CNN (MobileNetV2)
+                        </label>
+                        <label class="mode-option">
+                            <input type="radio" name="model_mode" value="both" {% if selected_mode == 'both' or not selected_mode %}checked{% endif %}>
+                            Bandingkan KNN vs CNN
+                        </label>
+                    </div>
+
                     <button type="submit" class="btn">Mulai Analisis AI</button>
                 </div>
             </form>
@@ -483,6 +525,7 @@
             </div>
         </div>
 
+        {% if evaluation.features_info %}
         <!-- Feature Extraction Data -->
         <div class="card col-span-12">
             <h2 class="card-header">Detail Proses: Ekstraksi Ciri (Tekstur uLBP & Warna HSV)</h2>
@@ -585,6 +628,95 @@
                 <p style="margin-top: 1.5rem; margin-bottom: 0; font-size: 0.95rem; color: var(--text-main); border-top: 1px solid var(--border); padding-top: 1rem;">
                     Berdasarkan "DNA" gabungan di atas, KNN memprediksi penyakit <strong>{{ evaluation.prediction }}</strong> dengan confidence <strong>{{ evaluation.confidence }}</strong>.
                 </p>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if comparison %}
+        <!-- Comparison Card: KNN vs CNN -->
+        <div class="card col-span-12">
+            <h2 class="card-header">Perbandingan Hasil Prediksi & Performa: KNN vs CNN</h2>
+            <p class="explanation-text">
+                Perbandingan langsung pada citra daun tomat yang diunggah antara model <strong>KNN</strong> (berbasis fitur uLBP & HSV) dan <strong>CNN</strong> (<em>MobileNetV2</em>).
+            </p>
+
+            <div class="bento-grid" style="margin-bottom: 1rem;">
+                <div class="card col-span-6" style="margin-bottom: 0;">
+                    <h3 style="margin-top: 0; color: var(--accent-hover);">Model 1: KNN</h3>
+                    <div class="result-highlight" style="font-size: 1.75rem; padding: 0.75rem;">
+                        {{ comparison.knn.prediction }}
+                    </div>
+                    <div style="text-align: center;">
+                        <span class="metric-badge">Confidence: {{ comparison.knn.confidence }}</span>
+                        <span class="metric-badge">Waktu: {{ comparison.knn.inference_time }}</span>
+                    </div>
+                    {% if steps.original %}
+                    <div class="img-container" style="margin-top: 1rem;">
+                        <h4>Citra Uji - KNN</h4>
+                        <img src="{{ steps.original }}" alt="KNN Input" class="step-img">
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="card col-span-6" style="margin-bottom: 0;">
+                    <h3 style="margin-top: 0; color: var(--accent-hover);">Model 2: CNN (MobileNetV2)</h3>
+                    <div class="result-highlight" style="font-size: 1.75rem; padding: 0.75rem;">
+                        {{ comparison.cnn.prediction }}
+                    </div>
+                    <div style="text-align: center;">
+                        <span class="metric-badge">Confidence: {{ comparison.cnn.confidence }}</span>
+                        <span class="metric-badge">Waktu: {{ comparison.cnn.inference_time }}</span>
+                    </div>
+                    {% if steps.original %}
+                    <div class="img-container" style="margin-top: 1rem;">
+                        <h4>Citra Uji - CNN</h4>
+                        <img src="{{ steps.original }}" alt="CNN Input" class="step-img">
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="feature-table-container" style="max-height: none; margin-bottom: 1.5rem;">
+                <table class="feature-table">
+                    <thead>
+                        <tr>
+                            <th>Aspek</th>
+                            <th>KNN (uLBP + HSV)</th>
+                            <th>CNN (MobileNetV2)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Prediksi Kelas</strong></td>
+                            <td>{{ comparison.knn.prediction }}</td>
+                            <td>{{ comparison.cnn.prediction }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Confidence</strong></td>
+                            <td>{{ comparison.knn.confidence }}</td>
+                            <td>{{ comparison.cnn.confidence }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Waktu Inferensi</strong></td>
+                            <td>{{ comparison.knn.inference_time }}</td>
+                            <td>{{ comparison.cnn.inference_time }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bento-grid" style="margin-bottom: 0;">
+                {% if comparison.visual_compare %}
+                <div class="col-span-6 img-container">
+                    <h4>Perbandingan Hasil Gambar KNN vs CNN</h4>
+                    <img src="{{ comparison.visual_compare }}" alt="Perbandingan Gambar KNN vs CNN" class="cm-img">
+                </div>
+                {% endif %}
+                <div class="col-span-6 img-container">
+                    <h4>Evaluasi Confusion Matrix</h4>
+                    <img src="{{ url_for('static', filename='confusion_matrix.png') }}" alt="Confusion Matrix" class="cm-img">
+                </div>
             </div>
         </div>
         {% endif %}
